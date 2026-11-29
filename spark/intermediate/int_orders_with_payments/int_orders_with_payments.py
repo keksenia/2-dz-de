@@ -42,6 +42,10 @@ g = y.groupBy("order_id").agg(
     F.count(F.when(F.col("payment_status") == "pending", 1)).alias("pending_operations_count"),
 )
 
+n = F.coalesce(F.col("successful_payments_count"), F.lit(0))
+t = F.coalesce(F.col("paid_amount"), F.lit(0))
+r = F.coalesce(F.col("refunded_amount"), F.lit(0))
+
 d = o.join(g, on="order_id", how="left").select(
     "order_id",
     "customer_id",
@@ -50,30 +54,15 @@ d = o.join(g, on="order_id", how="left").select(
     "order_status",
     "order_amount",
     "is_test_order",
-    F.coalesce(F.col("successful_payments_count"), F.lit(0)).alias("successful_payments_count"),
-    F.coalesce(F.col("paid_amount"), F.lit(0)).alias("paid_amount"),
-    F.coalesce(F.col("refunded_amount"), F.lit(0)).alias("refunded_amount"),
+    n.alias("successful_payments_count"),
+    t.alias("paid_amount"),
+    r.alias("refunded_amount"),
+    (t - r).alias("net_paid_amount"),
     "first_paid_at",
+    ((F.col("order_status") == "paid") & (n > 0)).alias("is_confirmed"),
     F.coalesce(F.col("success_operations_count"), F.lit(0)).alias("success_operations_count"),
     F.coalesce(F.col("failed_operations_count"), F.lit(0)).alias("failed_operations_count"),
     F.coalesce(F.col("pending_operations_count"), F.lit(0)).alias("pending_operations_count"),
-).select(
-    "order_id",
-    "customer_id",
-    "ordered_at",
-    "order_date",
-    "order_status",
-    "order_amount",
-    "is_test_order",
-    "successful_payments_count",
-    "paid_amount",
-    "refunded_amount",
-    (F.col("paid_amount") - F.col("refunded_amount")).alias("net_paid_amount"),
-    "first_paid_at",
-    ((F.col("order_status") == "paid") & (F.col("successful_payments_count") > 0)).alias("is_confirmed"),
-    "success_operations_count",
-    "failed_operations_count",
-    "pending_operations_count",
 )
 
 d = d.cache()

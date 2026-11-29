@@ -52,7 +52,7 @@ d = d.cache()
 v = {r[0] for r in d.select("event_dt").distinct().collect()}
 m = {a + timedelta(days=i) for i in range(3)}
 if not h:
-    m = set() if v - {None} else {a}
+    m = set() if v else {a}
 d.write.mode("overwrite").partitionBy("event_dt").parquet(p)
 for i in m - v:
     d.drop("event_dt").limit(0).write.mode("overwrite").parquet(f"{p}/event_dt={i}")
