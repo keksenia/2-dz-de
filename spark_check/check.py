@@ -35,16 +35,14 @@ def in_window(k, a, b):
 
 def verify(d, e, k):
     assert set(d.columns) == set(e.columns), f"Набор колонок отличается: {d.columns}"
-    n = d.count()
-    m = e.count()
-    assert n == m, f"Ожидалось {m} строк, получено {n}"
+    x = d.select(*e.columns).collect()
+    y = e.collect()
+    assert len(x) == len(y), f"Ожидалось {len(y)} строк, получено {len(x)}"
     assert d.groupBy(*k).count().filter(F.col("count") > 1).limit(1).count() == 0, (
         f"Есть дубликаты по {', '.join(k)}"
     )
-    assert set(d.select(*e.columns).collect()) == set(e.collect()), (
-        "Значения в строках отличаются от ожидаемых"
-    )
-    return n
+    assert set(x) == set(y), "Значения в строках отличаются от ожидаемых"
+    return len(x)
 
 
 def raw(s, n, k, a, b, t=None, c=None):
